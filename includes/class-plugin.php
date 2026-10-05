@@ -87,7 +87,8 @@ final class Plugin {
 			}
 		);
 
-		( new Purge_Controller( $lscache, $settings ) )->register();
+		$purger = new Purge_Controller( $lscache, $settings );
+		$purger->register();
 		// Reports plugin/theme/core changes to the panel so the speed timeline can
 		// explain a score change (docs/85 §6.2). It hooks the SAME WordPress events
 		// `Purge_Controller` already listens to — those were purging the cache and
@@ -104,7 +105,7 @@ final class Plugin {
 		require_once ZINN_CACHE_DIR . 'includes/mcp-kit/load.php';
 		require_once ZINN_CACHE_DIR . 'includes/mcp/class-abilities.php';
 		Mcp\Abilities::boot();
-		Cli::register();
+		Cli::register( $lscache, $purger );
 
 		if ( is_admin() ) {
 			( new Admin( new Object_Cache( $settings ), $lscache ) )->register();
