@@ -89,6 +89,10 @@ final class Plugin {
 
 		$purger = new Purge_Controller( $lscache, $settings );
 		$purger->register();
+		if ( ! empty( $settings['auto_purge_enabled'] ) ) {
+			// A change made in Zinn® SEO (a title, a redirect, a site-wide setting) saves no post.
+			( new Seo_Purge( $purger ) )->register();
+		}
 		// Reports plugin/theme/core changes to the panel so the speed timeline can
 		// explain a score change (docs/85 §6.2). It hooks the SAME WordPress events
 		// `Purge_Controller` already listens to — those were purging the cache and
