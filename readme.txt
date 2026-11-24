@@ -7,7 +7,7 @@ Tags: cache, page cache, nginx, varnish, redis
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.12.0
+Stable tag: 1.12.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -78,9 +78,9 @@ When **Cloudflare purge** is on and a zone ID and API token are saved (or `ZINN_
 
 The Status tab's **Check now** button, and a daily check, request a few of this site's own pages as a visitor would, to read which caches answered. These requests go only to this site's own address.
 
-= AI apps you connect (MCP sign-in) =
+= AI apps you connect (MCP) =
 
-Only when an AI app such as Claude or ChatGPT starts connecting to the site's MCP server does the site fetch that app's public OAuth client metadata from the address the app gives, for example `https://claude.ai/oauth/mcp-oauth-client-metadata` or `https://chatgpt.com/oauth/client.json`. No site content is sent.
+An AI app such as Claude or ChatGPT connects to the site's MCP server with a WordPress Application Password that you create in your profile and paste into the app; the app then sends its requests to this site. The site makes no request to the app and sends it nothing on its own.
 
 * Claude: terms https://www.anthropic.com/legal/consumer-terms, privacy policy https://www.anthropic.com/legal/privacy
 * ChatGPT: terms https://openai.com/policies/terms-of-use/, privacy policy https://openai.com/policies/privacy-policy/
@@ -209,6 +209,12 @@ The object cache is optional. If the phpredis extension is missing the toggle is
 With WP-CLI: `wp zinn-cache purge all` empties every cached page, `wp zinn-cache purge url https://example.com/pricing/` (or just `/pricing/`) empties those pages, and `wp zinn-cache purge post 42` empties a post's page and the lists it appears on. Each prints how many stored pages it removed. On a LiteSpeed server the purge is sent to the server with the next request, which the command makes itself.
 
 == Changelog ==
+
+= 1.12.2 =
+* WordPress.org review fixes and a shared admin kit update (diagnostics and promotions panels).
+
+= 1.12.1 =
+* Shared MCP code update: the WordPress.org version no longer carries the MCP sign-in, and the Pro discount check no longer sends the site address in its user agent.
 
 = 1.12.0 =
 * New: a Zinn® Cache menu in the admin bar, on desktop and on phones: purge this page or purge everything in one click, with a notice saying what was purged.
