@@ -7,7 +7,7 @@ Tags: cache, page cache, nginx, varnish, redis
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.12.2
+Stable tag: 1.13.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,26 +17,26 @@ Page cache, Redis object cache and purging for nginx, Varnish, Apache, LiteSpeed
 
 Zinn® Cache makes a WordPress site faster wherever it is hosted. On a LiteSpeed server it drives the server's own page cache. When nginx, Varnish or Apache already caches pages in front of WordPress, it does not add a second page cache behind them: it tells them which pages changed. On any other server it stores each page as a file and serves it before WordPress loads. It also installs a Redis object cache that proves it is working, and purges only the pages a change affects.
 
-It is installed for you on sites hosted with Zinn Digital®, and it works the same way on any other host. There is one Zinn® cache plugin; Zinn® Cache Pro is an optional add-on that installs on top of it (see Pro features below).
+It is installed for you on sites hosted with Zinn Digital® and works the same on any other host. There is one Zinn® cache plugin; Zinn® Cache Pro is an optional add-on that installs on top of it (see Pro features below).
 
 **What it does**
 
-* **Page cache on any server.** On a LiteSpeed server it stamps `X-LiteSpeed-Cache-Control` and `X-LiteSpeed-Tag` headers so the web server serves full pages without hitting PHP or MySQL. On any other server it stores each complete page as a file under `wp-content/cache/zinn-cache/` and serves it from `advanced-cache.php` before WordPress loads (it adds `define( 'WP_CACHE', true );` to `wp-config.php` for that, and removes it again when the page cache is turned off). Only visitors who are not signed in are served stored pages, and only addresses with no query string (tracking parameters such as `utm_source` are ignored). If the third-party LiteSpeed Cache plugin is present, page caching is deferred to it instead.
-* **Smart auto-purge.** When content changes — a post or page is saved, trashed or deleted, a comment is added or moderated, a taxonomy term is edited — only the affected pages (and the listings they appear on: its home page, archive, categories, tags and author page) are purged, on every cache layer: LiteSpeed by cache tag, the disk cache, nginx, Varnish, Apache and Cloudflare by address. A change that touches every page (the theme, a plugin, an update, a menu, the site title) starts the paced refresh described below. Mirroring purges to a control panel is described under External services.
-* **Redis object cache.** A one-click toggle installs a self-contained Redis object-cache drop-in (requires the phpredis extension), offloading repeated database reads. It signs in with a plain password or a Redis 6+ ACL username and password, honours the usual `WP_REDIS_*` constants (including `WP_REDIS_PASSWORD` given as `array( 'user', 'password' )`, `WP_REDIS_PATH` and `WP_REDIS_MAXTTL`), and proves itself with a write-and-read round trip: if Redis refuses the login or the data, the settings screen says why. It never overwrites another caching plugin's drop-in, refreshes its own after an update, and falls back to an in-memory cache if Redis is unreachable. Choose the igbinary serializer (smaller and faster, when installed) or PHP's own; each value is read in the format it was written in, so switching is safe.
-* **Host-managed object cache.** A host that installs this drop-in for its customers (as Zinn Digital® hosting does) defines `ZINN_CACHE_MANAGED_OBJECT_CACHE`; the plugin then never removes that drop-in and shows the cache as managed. A host whose Redis users may not run `SCAN` can define `ZINN_CACHE_FLUSH_SOCKET`, the path of a local helper that deletes only the calling site's keys, so "Flush cache" keeps working.
-* **Server caches in front of WordPress: nginx, Varnish, Apache.** Zinn® Cache detects an nginx `proxy_cache`/`fastcgi_cache`, Varnish, Apache `mod_cache` or LiteSpeed in front of the site from the response headers, and then keeps its own disk cache out of the way. Tell it how to reach the cache and it purges changed pages there: nginx by a purge request (the `ngx_cache_purge` module), by deleting the cache files when WordPress can read the cache folder, or by writing the changed addresses to a folder your host's purger reads; Varnish by `PURGE` or `BAN`; Apache's disk cache by deleting the entry files. Signed-in visitors, excluded addresses and form posts are sent `Cache-Control: private, no-store`, so a server cache never keeps one person's page for the next.
+* **Page cache on any server.** On a LiteSpeed server it stamps `X-LiteSpeed-Cache-Control` and `X-LiteSpeed-Tag` headers so the web server serves full pages without hitting PHP or MySQL. On any other server it stores each complete page as a file under `wp-content/cache/zinn-cache/` and serves it from `advanced-cache.php` before WordPress loads (it sets `WP_CACHE` in `wp-config.php` while the page cache is on). Only visitors who are not signed in are served stored pages, and only addresses with no query string (tracking parameters such as `utm_source` are ignored). If the third-party LiteSpeed Cache plugin is present, page caching is deferred to it instead.
+* **Smart auto-purge.** When content changes — a post or page is saved, trashed or deleted, a comment is added or moderated, a taxonomy term is edited — only the affected pages and the listings they appear on (home, archives, categories, tags, author) are purged, on every cache layer: LiteSpeed by cache tag, the disk cache, nginx, Varnish, Apache and Cloudflare by address. A site-wide change starts the paced refresh described below. Mirroring purges to a control panel is described under External services.
+* **Redis object cache.** A one-click toggle installs a self-contained Redis object-cache drop-in (requires the phpredis extension), offloading repeated database reads. It signs in with a plain password or a Redis 6+ ACL username and password, honours the usual `WP_REDIS_*` constants (including an array `WP_REDIS_PASSWORD`, `WP_REDIS_PATH` and `WP_REDIS_MAXTTL`), and proves itself with a write-and-read round trip: if Redis refuses the login or the data, the settings screen says why. It never overwrites another caching plugin's drop-in, refreshes its own after an update, and falls back to an in-memory cache if Redis is unreachable. Choose the igbinary serializer (when installed) or PHP's own; switching between them is safe.
+* **Host-managed object cache.** A host that installs this drop-in for its customers (as Zinn Digital® does) defines `ZINN_CACHE_MANAGED_OBJECT_CACHE`; the plugin then never removes it and shows the cache as managed. A host whose Redis users may not run `SCAN` can define `ZINN_CACHE_FLUSH_SOCKET`, the path of a local helper that deletes only the calling site's keys, so "Flush cache" keeps working.
+* **Server caches in front of WordPress: nginx, Varnish, Apache.** Zinn® Cache detects an nginx `proxy_cache`/`fastcgi_cache`, Varnish, Apache `mod_cache` or LiteSpeed in front of the site and keeps its own disk cache out of the way. Tell it how to reach the cache and it purges changed pages there: nginx by a purge request (the `ngx_cache_purge` module), by deleting the cache files when WordPress can read the cache folder, or by writing the changed addresses to a folder your host's purger reads; Varnish by `PURGE` or `BAN`; Apache's disk cache by deleting the entry files. Signed-in visitors, excluded addresses and form posts are sent `Cache-Control: private, no-store`, so a server cache never keeps one person's page for the next.
 * **Cloudflare purge.** With a zone ID and an API token limited to Cache Purge, changed pages are purged from Cloudflare's edge by address, in batches, from WP-Cron so editors never wait on it. Emptying the whole zone is off unless you allow it.
-* **Paced refresh instead of "purge everything".** An update, a plugin activation, a theme or menu change or a site-wide setting no longer empties the cache at once, sending every visitor to WordPress in the same minute. Zinn® Cache refreshes a batch a minute instead (100 pages by default), newest first, to the end, and pauses while the server is busy. "Empty all now" is still there when you want it.
-* **Status screen and per-address purge.** One screen shows what serves your pages (LiteSpeed, nginx, Varnish, Apache, Cloudflare or the disk cache), what the last check saw in front of the site, each cache's size where WordPress can read it, the purge queue, the paced refresh and recent purges with each layer's answer. Purge any address, sample the hit ratio, or start and stop a refresh.
-* **Purge from the admin bar, even on a phone.** Purge this page or everything in one click from the Zinn® Cache menu; it stays on phones as an icon.
+* **Paced refresh instead of "purge everything".** A site-wide change (an update, a plugin, the theme, a menu or a site setting) no longer empties the cache at once. Zinn® Cache refreshes a batch a minute instead (100 pages by default), newest first, to the end, and pauses while the server is busy. "Empty all now" is still there when you want it.
+* **Status screen and per-address purge.** One screen shows what serves your pages, what the last check saw in front of the site, each cache's size where readable, the purge queue, the paced refresh and recent purges with each layer's answer. Purge any address, sample the hit ratio, or start and stop a refresh.
+* **Purge from the admin bar, even on a phone.** Purge this page or everything in one click; on phones the menu is an icon.
 * **Autosave and an activity log.** Settings save a moment after each change (the Save changes button stays). The Status screen lists the last 100 changes: who changed which setting (by name, never its value), who emptied the whole cache and when a paced refresh started.
 * **Lighter pages.** Control the WordPress Heartbeat, show text at once while Google Fonts load (`display=swap`), connect early to the servers your pages use, and serve images, CSS, JavaScript and fonts from a pull CDN address.
-* **Safe cache exclusions.** Ships with sensible WordPress and WooCommerce/Easy Digital Downloads defaults — cart, checkout, my-account, REST/AJAX, preview, search, and any logged-in or session-cookie request are never cached. Extra path, query-key, and cookie-prefix rules can be added per site.
+* **Safe cache exclusions.** Sensible WordPress, WooCommerce and Easy Digital Downloads defaults: cart, checkout, my-account, REST/AJAX, preview, search and logged-in or session-cookie requests are never cached. Extra path, query-key, and cookie-prefix rules can be added per site.
 
 **Remote purging**
 
-A REST endpoint, `POST /wp-json/zinn-cache/v1/purge`, purges everything, specific URLs, or specific tags. It accepts a logged-in administrator, or any caller holding the site's `ZINN_CACHE_PANEL_SECRET` who signs the request body with it (HMAC-SHA256) — so a deploy script or your own tooling can clear the cache. Your Zinn® dashboard does not call it today; there is no dashboard purge button for this plugin yet.
+A REST endpoint, `POST /wp-json/zinn-cache/v1/purge`, purges everything, specific URLs, or specific tags. It accepts a logged-in administrator, or any caller holding the site's `ZINN_CACHE_PANEL_SECRET` who signs the request body with it (HMAC-SHA256) — so a deploy script or your own tooling can clear the cache. The Zinn® dashboard has no purge button for it yet.
 
 = Pro features =
 
@@ -52,6 +52,18 @@ Everything above is free and stays free. [Zinn® Cache Pro](https://zinndigital.
 * Cache health alerts in your Zinn Digital® dashboard when the hit ratio drops or memory fills.
 
 Pro costs $49 a year for one site, $99 for five sites and $199 for unlimited sites, and every plan starts with a 14-day free trial, no card needed. Start it from the Pro tab of the Zinn® Cache screen.
+
+= Compatibility =
+
+* Works with most well-built WordPress themes and plugins.
+
+= Zinn® Pro Membership =
+
+One Zinn® Pro Membership gives you the Pro versions of Page Builder Sandwich, Tranzly™, Zinn® SEO, Zinn® Cache and Zinn® Backups, and every Pro plugin we release next, from $149 a year: https://zinndigital.com/pro-membership
+
+= Free support, 24/7 =
+
+Help is free for everyone, free and Pro alike, around the clock. Ask on this plugin's wordpress.org support forum or at https://zinndigital.com/contact and Zinn Digital® answers.
 
 = Source code =
 
@@ -80,10 +92,9 @@ The Status tab's **Check now** button, and a daily check, request a few of this 
 
 = AI apps you connect (MCP) =
 
-An AI app such as Claude or ChatGPT connects to the site's MCP server with a WordPress Application Password that you create in your profile and paste into the app; the app then sends its requests to this site. The site makes no request to the app and sends it nothing on its own.
+An AI app connects to the site's MCP server with a WordPress Application Password that you create in your profile and paste into the app; the app then sends its requests to this site. The site makes no request to the app and sends it nothing on its own.
 
 * Claude: terms https://www.anthropic.com/legal/consumer-terms, privacy policy https://www.anthropic.com/legal/privacy
-* ChatGPT: terms https://openai.com/policies/terms-of-use/, privacy policy https://openai.com/policies/privacy-policy/
 
 This plugin can connect your site to Zinn Digital® (the hosting platform it is built for) so that
 cache purges can be mirrored to it and the Zinn® dashboard can show what changed on the site.
@@ -129,7 +140,7 @@ Privacy policy: https://zinndigital.com/legal/privacy
 
 == Translations ==
 
-**Every string this plugin adds to your admin is translated into 57 languages** — labels, notices,
+**Every string this plugin adds to your admin is translated into 58 languages** — labels, notices,
 errors and settings, not a subset. The catalogues are bundled in the plugin, so they work as soon
 as you set your site language; there is no separate language pack to install.
 
@@ -210,6 +221,27 @@ With WP-CLI: `wp zinn-cache purge all` empties every cached page, `wp zinn-cache
 
 == Changelog ==
 
+= 1.13.2 =
+* The readme states 58 bundled languages (pt_PT, ANS-259; W012).
+
+= 1.13.1 =
+* European Portuguese (pt_PT) translation (ANS-259).
+
+= 1.13.0 =
+* New developer filter zinn_cache_html_browser_max_age gives cached pages a browser lifetime (off by default, capped at the page's cache lifetime and one day).
+
+= 1.12.6 =
+* The WordPress.org copy of the readme keeps the Paced refresh feature line.
+
+= 1.12.5 =
+* Readme description trimmed under the WordPress.org word limit.
+
+= 1.12.4 =
+* Improved the plugin description: free 24/7 support for everyone, the Zinn® Pro Membership, and clearer English (UK) text.
+
+= 1.12.3 =
+* WordPress.org review fixes: nothing is written into or removed from the must-use, plugins or themes folders by free code without your action, add-ons hook in through actions, and translated text is filtered for every role.
+
 = 1.12.2 =
 * WordPress.org review fixes and a shared admin kit update (diagnostics and promotions panels).
 
@@ -226,7 +258,7 @@ With WP-CLI: `wp zinn-cache purge all` empties every cached page, `wp zinn-cache
 * Shows the Zinn® Pro Membership offer in the plugin's Zinn® panel.
 
 = 1.11.6 =
-* The AI agents (MCP) panel now says to add the connection address as a custom MCP server in ChatGPT; developer mode is no longer needed.
+* The AI agents (MCP) panel now says to add the connection address as a custom MCP server in your AI app; developer mode is no longer needed.
 
 = 1.11.5 =
 * Improved: visitors from Google Ads app and iOS campaigns (gbraid, wbraid, gad_source, gad_campaignid, gclsrc and dclid in the address) now get the cached page, as visits with gclid or utm_ tags already did. A site already running the page cache picks up the new list by itself. To keep such visits out of the cache instead, add the key to the excluded Query parameters.
@@ -263,7 +295,7 @@ With WP-CLI: `wp zinn-cache purge all` empties every cached page, `wp zinn-cache
 * AI agents (MCP): this plugin's tools now always appear to your AI app, even when another Zinn® plugin on the same site is an older version.
 
 = 1.10.7 =
-* More dependable AI app sign-in (MCP): Claude, ChatGPT and other AI apps connect to your site the same way whether a visitor, a scheduled task or a WP-CLI command started WordPress.
+* More dependable AI app sign-in (MCP): Claude and other AI apps connect to your site the same way whether a visitor, a scheduled task or a WP-CLI command started WordPress.
 
 = 1.10.6 =
 * Faster and lighter on servers: WP-CLI commands, scheduled tasks and AI agents (MCP) on your site now start with less memory, so they keep working beside large plugins such as WooCommerce.
@@ -308,7 +340,7 @@ With WP-CLI: `wp zinn-cache purge all` empties every cached page, `wp zinn-cache
 * Saving a draft, pending or scheduled post no longer empties the cache of your home page and archives; unpublishing a post still clears its pages.
 
 = 1.9.8 =
-* AI apps (Claude, ChatGPT) can now sign in with OAuth on a site where this is the only Zinn® plugin with an AI-agent server; the sign-in did not start there.
+* AI apps such as Claude can now sign in with OAuth on a site where this is the only Zinn® plugin with an AI-agent server; the sign-in did not start there.
 
 = 1.9.7 =
 * MCP tools for AI connector directories: tool descriptions state only what each tool does (no references to other tools); every tool that takes input declares it; list results reach MCP clients as objects.
@@ -332,7 +364,7 @@ With WP-CLI: `wp zinn-cache purge all` empties every cached page, `wp zinn-cache
 * Security: the AI-app sign-in (MCP OAuth) checks a client's metadata address more strictly before fetching it (a public web address only, a limit per address, and a refused address remembered).
 
 = 1.9.0 =
-* AI apps such as Claude and ChatGPT can connect by signing in (OAuth 2.1) — no application password needed; every MCP tool declares whether it is read-only or destructive.
+* AI apps such as Claude can connect by signing in (OAuth 2.1) — no application password needed; every MCP tool declares whether it is read-only or destructive.
 
 = 1.8.4 =
 * Every bundled translation is redone with the current Google model: each locale in its own script (Serbian in Cyrillic), in the register its WordPress translation team uses, with the original spacing, placeholders and entities preserved.
@@ -380,6 +412,7 @@ With WP-CLI: `wp zinn-cache purge all` empties every cached page, `wp zinn-cache
 * Updates install whenever you click Update, even months later: the download link is fetched fresh at install time instead of expiring in WordPress's saved update data.
 
 = 1.4.0 =
+* The Redis object cache signs in with a Redis 6+ ACL username and password (WP_REDIS_USERNAME, or WP_REDIS_PASSWORD as array( user, password )), honours WP_REDIS_PATH and WP_REDIS_MAXTTL, and can flush through a host helper (ZINN_CACHE_FLUSH_SOCKET) where SCAN is not allowed. It now proves itself with a write-and-read round trip and the settings screen says why when Redis refuses the login or the data, instead of a cache that silently stores nothing. Hosts can mark the object cache as managed (ZINN_CACHE_MANAGED_OBJECT_CACHE) so the plugin never removes their drop-in, and an older copy of the plugin's own drop-in is refreshed after an update. New filters for add-ons: zinn_cache_request_cacheable, zinn_cache_ttl, zinn_cache_control_header, and the zinn_cache_purged_all action.
 * New `wp zinn-cache status --format=json` reports whether the object cache is really storing data (`connected`), or has silently fallen back to memory (`fallback`) and why (`last_error`), with the Redis server's hit ratio; the last result is kept in the `zinn_cache_object_cache_status` transient.
 * With the page cache switched off, the plugin no longer writes an empty block into .htaccess, and removes one left by an earlier version.
 * The object-cache drop-in is loaded by WordPress on whatever PHP the site runs, so it no longer uses any PHP 8-only function: it runs on PHP 7.4 and later. The plugin itself still requires PHP 8.2.
